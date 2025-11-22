@@ -1,0 +1,893 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+  <title>Relatório Técnico</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/signature_pad@4.0.0/dist/signature_pad.umd.min.js"></script>
+  <style>
+    :root{--accent:#0b74de;--muted:#666}
+    html,body{height:100%}
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial;margin:0;padding:0;background:#f4f6f8;color:#111}
+    .container{max-width:900px;margin:12px auto;padding:12px}
+    header{display:flex;gap:12px;align-items:center;padding:8px 0}
+    .logo{width:96px;height:96px;border-radius:8px;background:#fff;border:1px solid #ddd;display:flex;align-items:center;justify-content:center;overflow:hidden}
+    .logo img{max-width:100%;max-height:100%;display:block;object-fit:contain}
+    h1{font-size:18px;margin:0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    .card{background:#fff;border-radius:10px;padding:12px;margin-top:12px;box-shadow:0 1px 4px rgba(12,20,30,0.06)}
+    label{display:block;font-size:13px;margin-bottom:6px;color:var(--muted)}
+    input[type=text], input[type=date], input[type=number], input[type=time], textarea{width:100%;padding:10px;border-radius:8px;border:1px solid #ddd;font-size:16px}
+    textarea{min-height:90px}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .btn{display:inline-block;padding:10px 14px;border-radius:8px;border:0;background:var(--accent);color:#fff;font-weight:600}
+    .btn.ghost{background:#fff;color:var(--accent);border:1px solid #ddd}
+    .images-list{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+    .image-item{display:flex;gap:8px;align-items:center}
+    .image-item img{width:80px;height:60px;object-fit:cover;border-radius:6px;border:1px solid #ccc}
+    .image-item textarea{flex:1}
+    .controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+    .signature-wrap{border:1px dashed #ccc;border-radius:8px;padding:8px}
+    .tools{display:flex;gap:8px;align-items:center;margin-top:8px}
+    .note{font-size:13px;color:var(--muted);margin-top:6px}
+    canvas.form-preview{display:block;width:100%;height:180px;background:#fff;border-radius:6px;pointer-events:none;user-select:none;touch-action:none}
+    @media (min-width:768px){ canvas.form-preview{height:220px} }
+    @media (max-width:640px){.row{grid-template-columns:1fr}}
+    .sig-overlay{position:fixed;left:0;right:0;top:0;bottom:0;height:100svh;width:100vw;background:#fff;z-index:9999;display:none;flex-direction:column;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+    .sig-header{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid #e5e7eb}
+    .sig-title{font-weight:700}
+    .sig-body{flex:1;display:flex;flex-direction:column;padding:12px}
+    .sig-canvas-wrap{flex:1;display:flex;align-items:center;justify-content:center;border:1px solid #ddd;border-radius:10px;box-sizing:border-box;user-select:none;touch-action:none}
+    .sig-canvas{display:block;border:none;border-radius:6px;margin:0;padding:0;box-sizing:content-box;touch-action:none;user-select:none}
+    .sig-actions{display:flex;gap:8px;justify-content:flex-end;padding:10px 12px;border-top:1px solid #e5e7eb}
+    h3{text-transform:uppercase;font-weight:800;text-align:center;margin-top:24px !important}
+    .hours-row{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:8px;align-items:end}
+    .tech-list{display:grid;gap:12px}
+    .tech-row{display:grid;gap:10px;align-items:start;grid-template-columns:2fr 1fr}
+    @media (max-width:720px){ .tech-row{grid-template-columns:1fr} }
+  </style>
+</head>
+<body>
+  <div class="container" id="formWrapper">
+    <header>
+      <div class="logo">
+        <img id="logoImg" alt="Logotipo" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><rect width='100%' height='100%' fill='%23ffffff'/><text x='50%' y='55%' font-size='26' text-anchor='middle' fill='%23777' font-family='Arial'>LOGO</text></svg>">
+      </div>
+      <div style="flex:1">
+        <h1>
+          Relatório Técnico nº
+          <input type="text" id="reportNumber" style="width:140px;padding:6px;border-radius:6px;border:1px solid #ddd" placeholder="0001">
+        </h1>
+        <div class="small">
+          <input type="text" id="empresaNome" value="Nome da Empresa" style="width:100%;border:none;font-weight:bold"><br>
+          <input type="text" id="empresaContato" value="Telefone • site.com.br" style="width:100%;border:none">
+        </div>
+      </div>
+      <div>
+        <input type="file" id="logoInput" accept="image/*" style="display:none">
+        <button type="button" class="btn ghost" id="changeLogoBtn">Trocar Logo</button>
+      </div>
+    </header>
+
+    <form id="mainForm" class="card" onsubmit="return false;">
+      <section>
+        <h3 style="margin:0 0 8px 0;font-size:15px">Dados do Cliente</h3>
+        <label>Nome / Razão Social</label>
+        <input type="text" id="clientName" placeholder="Nome do cliente" />
+        <div class="row" style="margin-top:8px">
+          <div>
+            <label>Responsável</label>
+            <input type="text" id="clientResp" placeholder="Nome do responsável" />
+          </div>
+          <div>
+            <label>Endereço</label>
+            <input type="text" id="clientAddress" placeholder="Endereço" />
+          </div>
+        </div>
+      </section>
+
+      <section style="margin-top:12px">
+        <h3 style="margin:0 0 8px 0;font-size:15px">Máquina Atendida</h3>
+        <div class="row">
+          <div>
+            <label>Tipo / Modelo</label>
+            <input type="text" id="machineModel" placeholder="Ex: CNC XYZ" />
+          </div>
+          <div>
+            <label>Nº de Série</label>
+            <input type="text" id="machineSN" placeholder="Número de série" />
+          </div>
+        </div>
+        <div style="margin-top:8px">
+          <label>Data do atendimento</label>
+          <input type="date" id="serviceDate" />
+        </div>
+      </section>
+
+      <section style="margin-top:12px">
+        <h3 style="margin:0 0 8px 0;font-size:15px">Descrição dos Serviços Executados</h3>
+        <textarea id="services" placeholder="Descreva os procedimentos realizados, peças trocadas, observações técnicas..."></textarea>
+      </section>
+
+      <!-- IMAGENS -->
+      <section style="margin-top:12px">
+        <h3 style="margin:0 0 8px 0;font-size:15px">Imagens (fotos do serviço)</h3>
+        <div>
+          <input type="file" id="imageInput" accept="image/*" multiple>
+          <div class="images-list" id="imagesList"></div>
+        </div>
+        <div class="note">No PDF, cada foto entra centralizada em quadro de <b>7,5×7,5 cm</b>.</div>
+      </section>
+
+      <!-- APONTAMENTO DE HORAS -->
+      <section style="margin-top:12px">
+        <h3 style="margin:0 0 8px 0;font-size:15px">Apontamento de Horas Trabalhadas</h3>
+        <div id="hoursList" class="card" style="padding:10px"></div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button type="button" class="btn" id="addHourRow">+ Adicionar apontamento</button>
+        </div>
+      </section>
+
+      <!-- DESPESAS / ASSINATURAS -->
+      <section style="margin-top:12px">
+        <h3 style="margin:0 0 8px 0;font-size:15px">Despesas e Insumos</h3>
+        <div class="row">
+          <div>
+            <label>Tempo de deslocamento total</label>
+            <input type="time" id="deslocamentoHoras" step="60" placeholder="00:00">
+          </div>
+          <div>
+            <label>Quilômetros rodados</label>
+            <input type="number" id="kmRodados" step="0.1" placeholder="Ex: 120.5">
+          </div>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <div>
+            <label>Quantidade de refeições</label>
+            <input type="number" id="qtdRefeicoes" step="1" placeholder="Ex: 3">
+          </div>
+          <div>
+            <label>Diárias de hospedagem</label>
+            <input type="number" id="diariasHospedagem" step="1" placeholder="Ex: 1">
+          </div>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <div>
+            <label>Quantidade de pedágios</label>
+            <input type="number" id="qtdPedagios" step="1" placeholder="Ex: 4">
+          </div>
+          <div>
+            <label>Peças inclusas no atendimento</label>
+            <textarea id="pecasIncluidas" placeholder="Liste as peças utilizadas / incluídas"></textarea>
+          </div>
+        </div>
+
+        <h3 style="margin:14px 0 8px 0;font-size:15px">Assinaturas — Técnicos</h3>
+        <div class="note">Toque em “Assinar em tela cheia”.</div>
+        <div id="techSigsList" class="tech-list"></div>
+        <div class="tech-actions">
+          <button type="button" class="btn" id="addTechSig">+ Adicionar técnico</button>
+        </div>
+
+        <h3 style="margin:14px 0 8px 0;font-size:15px">Assinatura — Cliente</h3>
+        <div class="signature-wrap">
+          <div class="tech-row">
+            <div>
+              <label><b>Cliente Responsável</b></label>
+              <input type="text" id="clientSigner" placeholder="Nome do cliente" style="margin-bottom:8px">
+            </div>
+            <div>
+              <canvas id="sigClient" class="form-preview" title="Clique em 'Assinar em tela cheia'"></canvas>
+            </div>
+          </div>
+          <div class="tools">
+            <button type="button" class="btn ghost" id="clearSigClient">Limpar</button>
+            <button type="button" class="btn" id="fsSigClient">Assinar em tela cheia</button>
+          </div>
+        </div>
+      </section>
+
+      <div class="controls">
+        <button class="btn" id="generatePdf">Gerar PDF</button>
+        <button class="btn ghost" id="fixLogo">Fixar logo e dados</button>
+        <button class="btn ghost" id="newForm">Novo formulário (preserva logo)</button>
+        <button class="btn ghost" id="exportJson">Exportar JSON</button>
+        <input type="file" id="importJsonInput" accept="application/json" style="display:none">
+        <button class="btn ghost" id="importJson">Importar JSON</button>
+      </div>
+    </form>
+
+    <div style="margin-top:10px" class="note">
+      Os dados ficam salvos neste aparelho (localStorage + IndexedDB para fotos, quando disponível).
+    </div>
+  </div>
+
+  <!-- Overlay de assinatura -->
+  <div class="sig-overlay" id="sigOverlay">
+    <div class="sig-header">
+      <div class="sig-title" id="sigOverlayTitle">Assinatura</div>
+      <div class="note">Vire para <b>paisagem</b> para mais área.</div>
+    </div>
+    <div class="sig-body">
+      <div class="sig-canvas-wrap" id="sigCanvasWrap">
+        <canvas id="sigFullCanvas" class="sig-canvas"></canvas>
+      </div>
+    </div>
+    <div class="sig-actions">
+      <button type="button" class="btn ghost" id="sigOverlayClear">Limpar</button>
+      <button type="button" class="btn ghost" id="sigOverlayCancel">Cancelar</button>
+      <button type="button" class="btn" id="sigOverlaySave">Usar assinatura</button>
+    </div>
+  </div>
+
+  <script>
+    const jsPDF = (window.jspdf && window.jspdf.jsPDF) ? window.jspdf.jsPDF : (window.jsPDF || null);
+    if (!jsPDF) {
+      alert('Erro ao carregar a biblioteca de PDF (jsPDF). Verifique sua conexão com a internet.');
+    }
+    const STORAGE_KEY = 'usimac_relatorio_v1'; // mantém compatibilidade com estado antigo
+    const readState = () => { try{ return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); }catch{ return {}; } };
+    const writeState = (patch) => { const cur = readState(); localStorage.setItem(STORAGE_KEY, JSON.stringify(Object.assign({}, cur, patch))); };
+
+    // =========================
+    // IndexedDB (armazenar fotos)
+    // =========================
+    const IDB_NAME = 'usimacDB';
+    const IDB_STORE = 'images';
+    let idbEnabled = (typeof indexedDB !== 'undefined');
+
+    function openDB(){
+      if (!idbEnabled) return Promise.resolve(null);
+      return new Promise((resolve)=>{
+        try{
+          const req = indexedDB.open(IDB_NAME, 1);
+          req.onupgradeneeded = (e)=>{
+            const db = e.target.result;
+            if(!db.objectStoreNames.contains(IDB_STORE)){
+              db.createObjectStore(IDB_STORE, { keyPath: 'id' }); // {id, blob}
+            }
+          };
+          req.onsuccess = ()=> resolve(req.result || null);
+          req.onerror = ()=>{
+            console.warn('IndexedDB indisponível, desabilitando uso.', req.error);
+            idbEnabled = false;
+            resolve(null);
+          };
+        }catch(err){
+          console.warn('IndexedDB falhou na abertura, desabilitando uso.', err);
+          idbEnabled = false;
+          resolve(null);
+        }
+      });
+    }
+
+    async function idbPutImage(id, blob){
+      const db = await openDB();
+      if (!db) return false;
+      return new Promise((resolve)=>{
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).put({ id, blob });
+        tx.oncomplete = ()=> resolve(true);
+        tx.onerror = ()=>{
+          console.warn('Falha ao gravar imagem no IndexedDB', tx.error);
+          resolve(false);
+        };
+      });
+    }
+
+    async function idbGetImage(id){
+      const db = await openDB();
+      if (!db) return null;
+      return new Promise((resolve)=>{
+        const tx = db.transaction(IDB_STORE, 'readonly');
+        const req = tx.objectStore(IDB_STORE).get(id);
+        req.onsuccess = ()=> resolve(req.result ? req.result.blob : null);
+        req.onerror = ()=>{
+          console.warn('Falha ao ler imagem do IndexedDB', req.error);
+          resolve(null);
+        };
+      });
+    }
+
+    async function idbDeleteImage(id){
+      const db = await openDB();
+      if (!db) return false;
+      return new Promise((resolve)=>{
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).delete(id);
+        tx.oncomplete = ()=> resolve(true);
+        tx.onerror = ()=>{
+          console.warn('Falha ao remover imagem do IndexedDB', tx.error);
+          resolve(false);
+        };
+      });
+    }
+
+    // Utils de imagem
+    const loadImg = (src) => new Promise((res,rej)=>{
+      const i=new Image(); i.crossOrigin='anonymous'; i.onload=()=>res(i); i.onerror=rej; i.src=src;
+    });
+
+    async function toDataURLNormalized(src, {maxSide=1000, type='image/jpeg', quality=0.7} = {}){
+      const img = await loadImg(src);
+      const canvas = document.createElement('canvas');
+      const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+      const nw = Math.round(img.width * scale), nh = Math.round(img.height * scale);
+      canvas.width = nw; canvas.height = nh;
+      const ctx = canvas.getContext('2d', {alpha: type!=='image/jpeg'});
+      if(type==='image/jpeg'){ ctx.fillStyle='#fff'; ctx.fillRect(0,0,nw,nh); }
+      ctx.drawImage(img, 0, 0, nw, nh);
+      return canvas.toDataURL(type, quality);
+    }
+    function detectPdfImageFormat(dataUrl){ return dataUrl.startsWith('data:image/png') ? 'PNG' : 'JPEG'; }
+    function dataURLtoBlob(dataURL){
+      const arr = dataURL.split(','), mime = arr[0].match(/:(.*?);/)[1];
+      const bstr = atob(arr[1]); let n = bstr.length; const u8arr = new Uint8Array(n);
+      while(n--){ u8arr[n] = bstr.charCodeAt(n); }
+      return new Blob([u8arr], {type: mime});
+    }
+    async function blobToDataURL(blob){
+      return new Promise((resolve,reject)=>{
+        const fr = new FileReader();
+        fr.onerror = reject;
+        fr.onload = ()=> resolve(String(fr.result||''));
+        fr.readAsDataURL(blob);
+      });
+    }
+
+    // ---------- JPEG otimizado só para o PDF ----------
+    async function makePdfJpegFromBlob(blob, {maxSide=900, quality=0.65} = {}) {
+      const url = URL.createObjectURL(blob);
+      try {
+        const img = await loadImg(url);
+        const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+        const nw = Math.max(1, Math.round(img.width * scale));
+        const nh = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = nw; canvas.height = nh;
+        const ctx = canvas.getContext('2d', { alpha: false });
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, nw, nh);
+        ctx.drawImage(img, 0, 0, nw, nh);
+        return canvas.toDataURL('image/jpeg', quality);
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    }
+    async function addImageContainJPEG(doc, dataUrl, x, y, w, h){
+      const img = await loadImg(dataUrl);
+      const s = Math.min(w / img.width, h / img.height);
+      const dw = img.width * s, dh = img.height * s;
+      doc.addImage(dataUrl, 'JPEG', x + (w - dw)/2, y + (h - dh)/2, dw, dh, undefined, 'SLOW');
+    }
+
+    // Preview helper
+    function sizeCanvasForPreview(canvas){
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.max(window.devicePixelRatio||1,1);
+      canvas.width = Math.floor(rect.width*dpr); canvas.height = Math.floor(rect.height*dpr);
+      const ctx = canvas.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
+      return {w:rect.width,h:rect.height,ctx};
+    }
+    function drawPreview(canvas, dataUrl){
+      const {w,h,ctx} = sizeCanvasForPreview(canvas);
+      ctx.clearRect(0,0,w,h); ctx.fillStyle='#fff'; ctx.fillRect(0,0,w,h);
+      if(!dataUrl) return;
+      const img = new Image(); img.onload=()=>{ const s=Math.min(w/img.width,h/img.height); const dw=img.width*s, dh=img.height*s; ctx.drawImage(img,(w-dw)/2,(h-dh)/2,dw,dh); }; img.src=dataUrl;
+    }
+
+    // Signature fullscreen (16:9) iOS-friendly
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    let fullPad=null, currentGetData=null, currentOnSave=null;
+    function resizeFullscreenCanvas(pad){
+      const wrap = document.getElementById('sigCanvasWrap'); const canvas = document.getElementById('sigFullCanvas'); const ov=document.getElementById('sigOverlay');
+      if(window.visualViewport && isIOS){ ov.style.height = window.visualViewport.height+'px'; ov.style.width = window.visualViewport.width+'px'; }
+      const r = wrap.getBoundingClientRect(); const innerW=r.width, innerH=r.height; const aspect=16/9;
+      const targetW = Math.min(innerW, innerH*aspect); const targetH=targetW/aspect;
+      const dpr=Math.max(window.devicePixelRatio||1,1);
+      canvas.style.width=targetW+'px'; canvas.style.height=targetH+'px'; canvas.width=Math.floor(targetW*dpr); canvas.height=Math.floor(targetH*dpr);
+      const ctx=canvas.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.fillStyle='#fff'; ctx.fillRect(0,0,targetW,targetH);
+      if(pad){ const data=pad.toData(); pad.clear(); pad.fromData(data); }
+    }
+    function openFullscreenSig(getData, onSave, title){
+      const ov=document.getElementById('sigOverlay'); const c=document.getElementById('sigFullCanvas');
+      document.getElementById('sigOverlayTitle').textContent = title||'Assinatura';
+      currentGetData=getData; currentOnSave=onSave; ov.style.display='flex';
+      if(!fullPad){ fullPad = new SignaturePad(c,{backgroundColor:'rgba(255,255,255,0)', penColor:'black'}); }
+      resizeFullscreenCanvas(fullPad);
+      const prev = (typeof getData==='function')?getData():null;
+      if(prev){ const img=new Image(); img.onload=()=>{ const r=c.getBoundingClientRect(); const s=Math.min(r.width/img.width,r.height/img.height); const dw=img.width*s, dh=img.height*s; const ctx=c.getContext('2d'); ctx.drawImage(img,(r.width-dw)/2,(r.height-dh)/2,dw,dh); }; img.src=prev; }
+      function onResize(){ resizeFullscreenCanvas(fullPad); }
+      window.addEventListener('resize', onResize, {passive:true});
+      window.addEventListener('orientationchange', onResize, {passive:true});
+      if(window.visualViewport){ window.visualViewport.addEventListener('resize', onResize, {passive:true}); }
+      ov._onResize=onResize;
+    }
+    function closeFullscreenSig(){
+      const ov=document.getElementById('sigOverlay'); ov.style.display='none';
+      if(ov._onResize){
+        window.removeEventListener('resize', ov._onResize);
+        window.removeEventListener('orientationchange', ov._onResize);
+        if(window.visualViewport){ window.visualViewport.removeEventListener('resize', ov._onResize); }
+        ov._onResize=null;
+      }
+    }
+
+    // Horas
+    const readHours = ()=>{ const st=readState(); return Array.isArray(st.apontamentos)?st.apontamentos:[]; };
+    const saveHours = (a)=> writeState({apontamentos:a});
+    function rowHours(item, idx){
+      const row=document.createElement('div'); row.className='hours-row';
+      const inDate=document.createElement('input'); inDate.type='date'; inDate.value=item.data||'';
+      const inIni=document.createElement('input'); inIni.type='time'; inIni.step='60'; inIni.value=item.inicio||'';
+      const inFim=document.createElement('input'); inFim.type='time'; inFim.step='60'; inFim.value=item.fim||'';
+      const del=document.createElement('button'); del.className='btn ghost'; del.textContent='Remover'; del.type='button';
+      inDate.onchange=()=>{ const a=readHours(); a[idx].data=inDate.value; saveHours(a); };
+      inIni.onchange =()=>{ const a=readHours(); a[idx].inicio=inIni.value; saveHours(a); };
+      inFim.onchange =()=>{ const a=readHours(); a[idx].fim=inFim.value; saveHours(a); };
+      del.onclick=()=>{ const a=readHours(); a.splice(idx,1); saveHours(a); renderHours(); };
+      const w1=document.createElement('div'); w1.innerHTML='<label>Data</label>'; w1.appendChild(inDate);
+      const w2=document.createElement('div'); w2.innerHTML='<label>Hora de início</label>'; w2.appendChild(inIni);
+      const w3=document.createElement('div'); w3.innerHTML='<label>Hora de término</label>'; w3.appendChild(inFim);
+      row.appendChild(w1); row.appendChild(w2); row.appendChild(w3); row.appendChild(del); return row;
+    }
+    function renderHours(){
+      const box=document.getElementById('hoursList'); if(!box) return; let arr=readHours(); box.innerHTML='';
+      if(arr.length===0){
+        const d=new Date();
+        const yyyy=d.getFullYear(), mm=String(d.getMonth()+1).padStart(2,'0'), dd=String(d.getDate()).padStart(2,'0');
+        arr=[{data:`${yyyy}-${mm}-${dd}`,inicio:'',fim:''}];
+        saveHours(arr);
+      }
+      readHours().forEach((it,i)=> box.appendChild(rowHours(it,i)));
+    }
+
+    // Tech signatures (dynamic)
+    function readTechSigs(){ const st=readState(); return Array.isArray(st.techSigs)?st.techSigs:[]; }
+    function saveTechSigs(a){ writeState({techSigs:a}); }
+    function createTechSigRow(item, idx){
+      const wrap=document.createElement('div'); wrap.className='signature-wrap';
+      const head=document.createElement('label'); head.innerHTML=`<b>Técnico ${idx+1}</b>`;
+      const name=document.createElement('input'); name.type='text'; name.placeholder='Nome do técnico'; name.style.marginBottom='8px'; name.value=item.name||'';
+      const canvas=document.createElement('canvas'); canvas.className='form-preview tech-canvas';
+      const tools=document.createElement('div'); tools.className='tools';
+      const bClear=document.createElement('button'); bClear.className='btn ghost'; bClear.type='button'; bClear.textContent='Limpar';
+      const bFS=document.createElement('button'); bFS.className='btn'; bFS.type='button'; bFS.textContent='Assinar em tela cheia';
+      const bRem=document.createElement('button'); bRem.className='btn ghost'; bRem.type='button'; bRem.textContent='Remover';
+      tools.appendChild(bClear); tools.appendChild(bFS); if(readTechSigs().length>1) tools.appendChild(bRem);
+      name.oninput=()=>{
+        const a=readTechSigs();
+        a[idx].name=name.value;
+        saveTechSigs(a);
+      };
+      function getData(){
+        const a = readTechSigs();
+        const it = a[idx];
+        return (it && it.data) ? it.data : null;
+      }
+      function setData(d){
+        const a=readTechSigs();
+        a[idx].data=d||null;
+        saveTechSigs(a);
+        drawPreview(canvas,a[idx].data);
+      }
+      bFS.onclick=()=> openFullscreenSig(getData,setData,`Assinatura — Técnico ${idx+1}`);
+      bClear.onclick=()=> setData(null);
+      bRem.onclick=()=>{
+        const a=readTechSigs();
+        a.splice(idx,1);
+        saveTechSigs(a);
+        renderTechSigs();
+      };
+      const row=document.createElement('div'); row.className='tech-row';
+      const l=document.createElement('div'); l.appendChild(name);
+      const r=document.createElement('div'); r.appendChild(canvas);
+      row.appendChild(l); row.appendChild(r);
+      wrap.appendChild(head); wrap.appendChild(row); wrap.appendChild(tools);
+      drawPreview(canvas, item.data||null);
+      window.addEventListener('resize', ()=> {
+        const a = readTechSigs();
+        const it = a[idx] || {};
+        drawPreview(canvas, it.data || null);
+      }, {passive:true});
+      return wrap;
+    }
+    function renderTechSigs(){
+      const box=document.getElementById('techSigsList'); if(!box) return;
+      let arr=readTechSigs(); if(arr.length===0){ arr=[{name:'',data:null}]; saveTechSigs(arr); }
+      box.innerHTML=''; readTechSigs().forEach((it,i)=> box.appendChild(createTechSigRow(it,i)));
+    }
+
+    // PDF helpers
+    function ensureRoom(doc, y, page, needed){ return (y+needed>page.h-page.margin ? (doc.addPage(), page.margin) : y); }
+    function blockTitle(doc, title, y, page, minAfter=12){
+      y=ensureRoom(doc,y,page,8+minAfter);
+      y+=8;
+      doc.setFont('helvetica','bold');
+      doc.setFontSize(13);
+      doc.text(String(title||'').toUpperCase(), page.w/2, y, {align:'center'});
+      doc.setFont('helvetica','normal');
+      return y+8;
+    }
+    function writeLines(doc, text, y, page, width=190, x=10, lh=6.5){
+      const s=String(Array.isArray(text)?text.join('
+'):text||'').replace(/
+?/g,'
+'); doc.setFont('helvetica','normal'); doc.setFontSize(11);
+      for (const para of s.split('
+')){
+        if(para===''){ y+=lh; continue; }
+        const lines=doc.splitTextToSize(para,width);
+        for(const line of lines){
+          if(y+lh>page.h-page.margin){ doc.addPage(); y=page.margin; }
+          doc.text(line,x,y);
+          y+=lh;
+        }
+        y+=1.5;
+      }
+      return y;
+    }
+    async function addImageContain(doc, dataUrl, x, y, w, h){
+      const fmt=detectPdfImageFormat(dataUrl);
+      const img=await loadImg(dataUrl);
+      const s=Math.min(w/img.width,h/img.height);
+      const dw=img.width*s, dh=img.height*s;
+      doc.addImage(dataUrl, fmt, x+(w-dw)/2, y+(h-dh)/2, dw, dh);
+    }
+    function drawHoursTable(doc, hours, y, page){
+      const x=page.margin, colW=[70,50,50], headers=['Data','Hora de início','Hora de término'];
+      doc.setFont('helvetica','bold'); doc.setFontSize(11); let cx=x; headers.forEach((h,i)=>{ doc.text(h,cx+2,y); cx+=colW[i]; }); y+=6; doc.setFont('helvetica','normal');
+      hours.forEach(row=>{ if(y>page.h-page.margin){ doc.addPage(); y=page.margin; } let cxx=x; [row.data||'-',row.inicio||'-',row.fim||'-'].forEach((v,i)=>{ doc.text(String(v),cxx+2,y); cxx+=colW[i]; }); y+=6; });
+      return y+2;
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      const logoImg = document.getElementById('logoImg');
+      const logoInput = document.getElementById('logoInput');
+      const changeLogoBtn = document.getElementById('changeLogoBtn');
+      const fixLogoBtn = document.getElementById('fixLogo');
+      const newFormBtn = document.getElementById('newForm');
+      const exportBtn = document.getElementById('exportJson');
+      const importBtn = document.getElementById('importJson');
+      const importInput = document.getElementById('importJsonInput');
+
+      // ---- LOGO
+      const st0 = readState();
+      if (st0.logo) {
+        logoImg.src = st0.logo;
+      } else {
+        try {
+          const jpegDefault = await toDataURLNormalized(logoImg.src, {maxSide:800, type:'image/jpeg', quality:0.92});
+          logoImg.src = jpegDefault;
+          writeState({ logo: jpegDefault });
+        } catch(e) { /* deixa o SVG mesmo */ }
+      }
+
+      changeLogoBtn.addEventListener('click', ()=> logoInput.click());
+      logoInput.addEventListener('change', async (ev)=>{
+        const files = (ev.target && ev.target.files) ? ev.target.files : null;
+        const file = files && files[0];
+        if(!file) return;
+        const dataURL = await new Promise((resolve, reject)=>{
+          const fr = new FileReader(); fr.onerror=reject; fr.onload=()=>resolve(fr.result); fr.readAsDataURL(file);
+        });
+        let normalized = dataURL;
+        try { normalized = await toDataURLNormalized(dataURL, {maxSide:800, type:'image/jpeg', quality:0.92}); } catch(e){}
+        logoImg.src = normalized;
+        writeState({ logo: normalized });
+        ev.target.value = '';
+      });
+
+      // Inputs simples -> estado
+      const ids = ['reportNumber','clientName','clientResp','clientAddress','machineModel','machineSN','serviceDate','services','empresaNome','empresaContato','clientSigner','deslocamentoHoras','kmRodados','qtdRefeicoes','diariasHospedagem','qtdPedagios','pecasIncluidas'];
+      const st = readState();
+      ids.forEach(id=>{
+        const el=document.getElementById(id);
+        if(el && st[id]!==undefined) el.value=st[id];
+        if(el) el.addEventListener('input', ()=>{ const p={}; p[id]=el.value; writeState(p); });
+      });
+
+      // =============================
+      // Imagens do relatório (IndexedDB + preview)
+      // =============================
+      const imagesList=document.getElementById('imagesList'); const imageInput=document.getElementById('imageInput');
+      const stImages = st.images;
+      let images = Array.isArray(stImages)
+        ? stImages.map(x=>({id:x.id, desc:x.desc||'', preview:x.preview||null}))
+        : [];
+      function persistImages(){ writeState({images}); }
+
+      async function renderImages(){
+        imagesList.innerHTML='';
+        for(const [idx, it] of images.entries()){
+          const div=document.createElement('div'); div.className='image-item card';
+          const imgEl=document.createElement('img');
+          const ta=document.createElement('textarea'); ta.placeholder='Descrição da imagem'; ta.value=it.desc||'';
+          ta.oninput=()=>{ it.desc=ta.value; persistImages(); };
+          const rem=document.createElement('button'); rem.type='button'; rem.className='btn ghost'; rem.textContent='Remover';
+          rem.onclick=async ()=>{
+            await idbDeleteImage(it.id).catch(()=>{});
+            images.splice(idx,1);
+            await renderImages();
+            persistImages();
+          };
+          const right=document.createElement('div'); right.style.flex='1'; right.appendChild(ta);
+          div.appendChild(imgEl); div.appendChild(right); div.appendChild(rem); imagesList.appendChild(div);
+
+          // 1º tenta usar preview salvo
+          if (it.preview) {
+            imgEl.src = it.preview;
+            continue;
+          }
+
+          // 2º tenta IndexedDB
+          const blob = await idbGetImage(it.id).catch(()=>null);
+          if(blob){
+            const url = URL.createObjectURL(blob);
+            imgEl.src = url;
+            imgEl.onload = ()=> URL.revokeObjectURL(url);
+          } else {
+            imgEl.alt = 'Imagem não encontrada';
+          }
+        }
+      }
+      await renderImages();
+
+      imageInput.addEventListener('change', async (ev)=>{
+        const files=Array.from((ev.target && ev.target.files) ? ev.target.files : []);
+        for(const f of files){
+          const data = await new Promise((res,rej)=>{ const fr=new FileReader(); fr.onerror=rej; fr.onload=()=>res(fr.result); fr.readAsDataURL(f); });
+          const normDataUrl = await toDataURLNormalized(String(data), {maxSide:1000, type:'image/jpeg', quality:0.7}).catch(()=>String(data));
+          const blob = dataURLtoBlob(normDataUrl);
+          const id = String(Date.now()+Math.random());
+          await idbPutImage(id, blob).catch(()=>{});
+          images.push({id, desc:'', preview:normDataUrl});
+        }
+        await renderImages();
+        persistImages();
+        ev.target.value='';
+      });
+
+      // Assinatura cliente
+      const sigClientCanvas=document.getElementById('sigClient'); const clearSigClient=document.getElementById('clearSigClient');
+      function getSigClient(){ return readState().sigClient || null; }
+      function setSigClient(d){ writeState({sigClient:d||null}); drawPreview(sigClientCanvas, d||null); }
+      window.addEventListener('resize', ()=> drawPreview(sigClientCanvas, getSigClient()), {passive:true});
+      drawPreview(sigClientCanvas, getSigClient());
+      document.getElementById('fsSigClient').onclick = ()=> openFullscreenSig(getSigClient, setSigClient, 'Assinatura — Cliente responsável');
+      clearSigClient.onclick = ()=> setSigClient(null);
+      document.getElementById('sigOverlayClear').onclick = ()=> fullPad && fullPad.clear();
+      document.getElementById('sigOverlayCancel').onclick = ()=> closeFullscreenSig();
+      document.getElementById('sigOverlaySave').onclick = ()=>{
+        if(!currentOnSave) return;
+        const data=document.getElementById('sigFullCanvas').toDataURL('image/png');
+        currentOnSave(data);
+        closeFullscreenSig();
+      };
+
+      // Horas
+      renderHours();
+      document.getElementById('addHourRow').onclick = ()=>{
+        const a=readHours();
+        const last = a.length ? a[a.length-1] : null;
+        const d=(last && last.data) ? last.data : new Date().toISOString().slice(0,10);
+        a.push({data:d,inicio:'',fim:''});
+        saveHours(a);
+        renderHours();
+      };
+
+      // Técnicos
+      renderTechSigs();
+      document.getElementById('addTechSig').onclick = ()=>{
+        const a=readTechSigs();
+        a.push({name:'',data:null});
+        saveTechSigs(a);
+        renderTechSigs();
+      };
+
+      // Exportar / importar JSON (logo + metadados; fotos permanecem no IndexedDB/preview)
+      exportBtn.onclick = ()=>{
+        const blob = new Blob([JSON.stringify(readState(), null, 2)], {type:'application/json'});
+        const url = URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='relatorio_tecnico.json'; a.click(); URL.revokeObjectURL(url);
+      };
+      importBtn.onclick = ()=> importInput.click();
+      importInput.onchange = async (ev)=>{
+        try{
+          const files = (ev.target && ev.target.files) ? ev.target.files : null;
+          const file = files && files[0];
+          if(!file) return;
+          const text = await file.text(); const data = JSON.parse(text||'{}');
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(data||{}));
+          location.reload();
+        }catch(e){ alert('Arquivo inválido.'); }
+      };
+
+      // Fixar logo/dados no HTML exportado
+      fixLogoBtn.onclick = ()=>{
+        const html = document.documentElement.outerHTML.replace(/(<img[^>]*id="logoImg"[^>]*src=)"[^"]*"/, `$1"${(logoImg&&logoImg.src)||''}"`);
+        const blob = new Blob([html], {type:'text/html'}); const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href=url; a.download='Relatorio_Tecnico.html'; a.click(); URL.revokeObjectURL(url);
+      };
+
+      // Novo formulário — limpa tudo e preserva logo (e limpa fotos do IndexedDB)
+      newFormBtn.onclick = ()=>{
+        const cur = readState(); const preservedLogo = cur.logo || null;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(preservedLogo ? {logo: preservedLogo} : {}));
+        (async ()=>{
+          const db = await openDB();
+          if (db) {
+            const tx = db.transaction(IDB_STORE, 'readwrite');
+            tx.objectStore(IDB_STORE).clear();
+          }
+        })().catch(()=>{});
+        location.reload();
+      };
+
+      // ======================
+      // Gerar PDF
+      // ======================
+      document.getElementById('generatePdf').onclick = async ()=>{
+        try{
+          if (!jsPDF) {
+            alert('jsPDF não está disponível, não é possível gerar o PDF.');
+            return;
+          }
+          const doc = new jsPDF({ unit:'mm', format:'a4', orientation:'portrait', compress:true });
+          const page = {w:210, h:297, margin:10}; let y=page.margin;
+
+          const centerX=page.w/2, v=(id)=> (document.getElementById(id).value||'').trim();
+
+          // Cabeçalho com logo salvo
+          try{
+            let logoSrc = (readState().logo || document.getElementById('logoImg').src);
+            if(logoSrc && !/^data:image\/jpe?g/.test(logoSrc)){ logoSrc = await toDataURLNormalized(logoSrc, {maxSide:800, type:'image/jpeg', quality:0.92}); }
+            if (logoSrc) {
+              doc.addImage(logoSrc, 'JPEG', page.margin, y, 30, 30);
+            }
+          }catch(e){}
+
+          doc.setFont('helvetica','bold'); doc.setFontSize(18); doc.text((v('empresaNome')||'Nome da Empresa'), centerX, y+10, {align:'center'});
+          doc.setFont('helvetica','bold'); doc.setFontSize(14); doc.text((v('empresaContato')||'Telefone • site.com.br'), centerX, y+18, {align:'center'});
+          doc.setFont('helvetica','normal'); doc.setFontSize(16); doc.text(`Relatório Técnico nº ${(v('reportNumber')||'')}`, centerX, y+32, {align:'center'});
+          y+=40;
+
+          const dm=[]; if(v('clientName')) dm.push(`Cliente: ${v('clientName')}`); if(v('clientResp')) dm.push(`Responsável: ${v('clientResp')}`); if(v('clientAddress')) dm.push(`Endereço: ${v('clientAddress')}`);
+          if(v('machineModel')) dm.push(`Máquina: ${v('machineModel')}`); if(v('machineSN')) dm.push(`Nº de Série: ${v('machineSN')}`); if(v('serviceDate')) dm.push(`Data: ${v('serviceDate')}`);
+          if(dm.length){ y = blockTitle(doc, 'Dados do Cliente e Máquina', y, page); y = writeLines(doc, dm.join('
+'), y, page); }
+
+          if(v('services')){ y = blockTitle(doc, 'Descrição dos Serviços Executados', y, page); y = writeLines(doc, v('services'), y, page); }
+
+          // Imagens
+          const imgsMeta = Array.isArray(readState().images) ? readState().images : [];
+          if (imgsMeta.length){
+            y = blockTitle(doc, 'Imagens', y, page);
+
+            const cell = 75; // 7,5 cm
+            const contentW = page.w - 2 * page.margin;
+            const gutter = (contentW - 2 * cell) / 3;
+            const xLeft  = page.margin + gutter;
+            const xRight = xLeft + cell + gutter;
+
+            const captionGap = 5;
+            const rowGap = 12;
+            const captionFont = 10;
+            const lh = 4.2;
+            let col = 0;
+            let lastCaptionHeight = 0;
+
+            for (const it of imgsMeta){
+              const x = (col === 0) ? xLeft : xRight;
+
+              const caption = (it.desc || '').trim();
+              doc.setFont('times','italic');
+              doc.setFontSize(captionFont);
+              const lines = caption ? doc.splitTextToSize(caption, cell) : [];
+              const captionHeight = lines.length ? (lines.length * lh) : 0;
+              const needed = cell + captionGap + captionHeight + (col === 0 ? 0 : rowGap);
+
+              if (col === 0 && (y + needed > page.h - page.margin)) {
+                doc.addPage();
+                y = page.margin;
+              }
+
+              try {
+                let jpegForPdf = null;
+                if (it.preview) {
+                  jpegForPdf = await toDataURLNormalized(String(it.preview), {maxSide: 900, type:'image/jpeg', quality:0.8});
+                } else if (it.id) {
+                  const blob = await idbGetImage(it.id);
+                  if (blob) {
+                    jpegForPdf = await makePdfJpegFromBlob(blob, {maxSide:900, quality:0.65});
+                  }
+                }
+                if (jpegForPdf) {
+                  await addImageContainJPEG(doc, jpegForPdf, x, y, cell, cell);
+                }
+              } catch(e) {
+                console.warn('Erro ao adicionar imagem no PDF', e);
+              }
+
+              const capY = y + cell + captionGap;
+              if (lines.length){
+                let yLine = capY;
+                for (const line of lines){
+                  doc.text(line, x + cell/2, yLine, {align:'center', baseline:'top'});
+                  yLine += lh;
+                }
+              }
+
+              lastCaptionHeight = captionHeight;
+
+              if (col === 0) {
+                col = 1;
+              } else {
+                col = 0;
+                const totalCaption = Math.max(captionHeight, 0);
+                y = y + cell + captionGap + totalCaption + rowGap;
+                if (y > page.h - page.margin) {
+                  doc.addPage();
+                  y = page.margin;
+                }
+              }
+            }
+
+            if (col === 1) {
+              const totalCaption = Math.max(lastCaptionHeight, 0);
+              y = y + cell + captionGap + totalCaption + rowGap;
+              if (y > page.h - page.margin) {
+                doc.addPage();
+                y = page.margin;
+              }
+            }
+
+            doc.setFont('helvetica','normal');
+          }
+
+          const horas = (readHours()||[]).filter(h=> (h.data&&h.data.trim()) || (h.inicio&&h.inicio.trim()) || (h.fim&&h.fim.trim()));
+          if(horas.length){ y = blockTitle(doc, 'Apontamento de Horas Trabalhadas', y, page, 14); y = drawHoursTable(doc, horas, y, page); }
+
+          const exp=[]; if(v('deslocamentoHoras')) exp.push(`Tempo de deslocamento total: ${v('deslocamentoHoras')}`); if(v('kmRodados')) exp.push(`Quilômetros rodados: ${v('kmRodados')}`);
+          if(v('qtdRefeicoes')) exp.push(`Quantidade de refeições: ${v('qtdRefeicoes')}`); if(v('diariasHospedagem')) exp.push(`Diárias de hospedagem: ${v('diariasHospedagem')}`); if(v('qtdPedagios')) exp.push(`Quantidade de pedágios: ${v('qtdPedagios')}`);
+          if(exp.length){ y = blockTitle(doc, 'Despesas e Insumos', y, page); y = writeLines(doc, exp.join('
+'), y, page); }
+          if(v('pecasIncluidas')){ y = blockTitle(doc, 'Peças inclusas no atendimento', y, page); y = writeLines(doc, v('pecasIncluidas'), y, page); }
+
+          doc.addPage(); y = blockTitle(doc, 'Assinaturas', page.margin, page, 20);
+          const boxW=80, boxH=30, colX=[page.margin, page.w/2 + 5]; let colSig=0, rowY=y+4;
+          const techs=readTechSigs();
+          for(const t of techs){
+            if(!t||!t.data) continue;
+            if(rowY+boxH+18>page.h-page.margin){ doc.addPage(); rowY=page.margin+8; }
+            const x=colX[colSig];
+            try{ await addImageContain(doc, t.data, x, rowY, boxW, boxH);}catch(e){}
+            doc.line(x, rowY+boxH+5, x+boxW, rowY+boxH+5);
+            doc.text('TÉCNICO RESPONSÁVEL', x+boxW/2, rowY+boxH+10, {align:'center'});
+            doc.text(String(t.name||''), x+boxW/2, rowY+boxH+16, {align:'center'});
+            if(colSig===0){ colSig=1; } else { colSig=0; rowY += boxH + 22; }
+          }
+          if(colSig===1){ colSig=0; rowY += boxH + 22; }
+          const sigClientData = readState().sigClient;
+          if(sigClientData){
+            if(rowY+boxH+18>page.h-page.margin){ doc.addPage(); rowY=page.margin+8; }
+            const x=colX[colSig];
+            await addImageContain(doc, sigClientData, x, rowY, boxW, boxH);
+            doc.line(x, rowY+boxH+5, x+boxW, rowY+boxH+5);
+            doc.text('CLIENTE RESPONSÁVEL', x+boxW/2, rowY+boxH+10, {align:'center'});
+            doc.text(String(v('clientSigner')||''), x+boxW/2, rowY+boxH+16, {align:'center'});
+          }
+
+          doc.save(`Relatorio_Tecnico_${new Date().toISOString().slice(0,10)}.pdf`);
+        }catch(err){
+          var msg = '';
+          if (err && err.message) {
+            msg = err.message;
+          } else {
+            msg = String(err || '');
+          }
+          alert('Erro ao gerar PDF: ' + msg);
+        }
+      };
+    });
+  </script>
+</body>
+</html>
